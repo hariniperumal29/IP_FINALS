@@ -1,0 +1,76 @@
+import cv2
+import matplotlib.pyplot as plt
+
+# reading img
+img = cv2.imread("dog.jpeg")
+plt.imshow(img)
+
+# reading shape and size
+h,w,c = img.shape
+print(h,w,c)
+
+print(img.size)
+
+# convert to rgb
+img_rgb = cv2.cvtColor(img,cv2.COLOR_BGR2RGB)
+plt.imshow(img_rgb)
+
+# shape , size:
+
+h,w,c = img_rgb.shape
+print(img_rgb.size)
+print(h,w,c)
+
+# convert to grayscale:
+img_gray = cv2.cvtColor(img,cv2.COLOR_BGR2GRAY)
+plt.imshow(img_gray,cmap='gray')
+
+h,w = img_gray.shape
+print(img_gray.size)
+print(h,w)
+
+#saving img 
+cv2.imwrite("gray_dog.jpg",img_gray)
+img2 = cv2.imread("gray_dog.jpg")
+plt.imshow(img2)
+
+# resize img :
+
+img_resize = cv2.resize(img,(200,100))
+plt.imshow(img_resize)
+
+# resize img 2:
+
+img_resize2 = cv2.resize(img,None,fx=0.5,fy=0.5)
+plt.imshow(cv2.cvtColor(img_resize2,cv2.COLOR_BGR2RGB))
+
+# crop:
+crop_img = img[100:400,300:400]
+plt.imshow(crop_img)
+
+# rotate :
+rotate = cv2.rotate(img,cv2.ROTATE_90_CLOCKWISE)
+plt.imshow(rotate)
+
+rotate2 = cv2.rotate(img,cv2.ROTATE_90_COUNTERCLOCKWISE)
+plt.imshow(rotate2)
+
+rotate3= cv2.rotate(img,cv2.ROTATE_180)
+plt.imshow(rotate3)
+
+print(img.max())
+print(img.min())
+print(img.mean())
+
+x = 0
+y = 2
+
+h, w = img.shape[:2]
+
+if (0 <= x < w and 0 <= y < h):
+    print(img[y, x])
+    print("found")
+else:
+    print("not found")
+
+print(img.dtype)
