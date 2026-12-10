@@ -1,0 +1,80 @@
+import numpy as np
+import matplotlib.pyplot as plt
+import cv2
+
+
+from scipy.signal import convolve2d # convolution : slides kernel over image
+from scipy.fft import fft2,ifft2,fftshift
+
+from skimage.util import random_noise
+from skimage.metrics import mean_squared_error as mse
+from skimage.metrics import peak_signal_noise_ratio as psnr # quality of restored img
+
+img = cv2.imread("cameraman.jpg",cv2.IMREAD_GRAYSCALE)
+plt.imshow(img,cmap='gray')
+
+# convert to float and normalize
+img = img.astype(np.float64)/255.0
+
+
+gaussian_img = random_noise(img,mode='gaussian',mean = 0,var = 0.01)
+
+sp_img = random_noise(img,mode='s&p',amount=0.05)
+
+# periofdic noise:
+r,c = img.shape
+x = np.arange(c)
+y = np.arange(r)
+X,Y = np.meshgrid(x,y)
+
+periodic_noise = 0.2*np.sin(2*np.pi*X/30)
+periodic_noise_img = np.clip(periodic_noise + img,0,1)
+
+
+plt.subplot(1,3,1)
+plt.imshow(gaussian_img,cmap='gray')
+plt.subplot(1,3,2)
+plt.imshow(sp_img,cmap='gray')
+plt.subplot(1,3,3)
+plt.imshow(periodic_noise_img,cmap='gray')
+
+def mean_filters (img,kernel_size = 3):
+    kernel = np.ones((kernel_size,kernel_size))/(kernel_size * kernel_size)
+    return convolve2d(img,kernel,mode='same',boundary='symm')
+
+
+    def median_filters (img,kernel_size = 3):
+    # convert to int 
+    img_uint8 = (img*255).astype(np.uint8)
+    filtered_img = cv2.medianBlur(img_uint8,kernel_size)
+    return filtered_img.astype(np.float64)/255
+
+    psf = np.ones((5,5),dtype=np.float64)/25
+blurred = cv2.filter2D(img,-1,psf,borderType=cv2.BORDER_REFLECT)
+
+
+def inverse_filter(blur_img,psf,esp=1e-3):
+    H = fft2(psf,s=blur_img.shape)
+    H_abs = np.abs(H)
+    G = fft2(blur_img)
+    H[H_abs<esp] = esp
+    F=G/H
+    restored = np.real(ifft2(F))
+    return np.clip(restored,0,1)
+
+    def weiner_filter(blur,psf,k =0.01):
+    H = fft2(psf,s=blur.shape)
+    H_conj = np.conj(H)
+    G = fft2(blur)
+    F = (H_conj/(np.abs(H)**2 + k)) *G
+    restored_img = np.real(ifft2(F))
+    return np.clip(restored_img,0,1)
+
+    inverse_restore = inverse_filter(blurred,psf)
+
+    # metirc:
+def cal_psnr(img,restored,data_range=1.0):
+    return psnr(ori,restored,data_range=1.0)
+
+    def cal_mse(ori,restored):
+    return mse(ori,restored)
