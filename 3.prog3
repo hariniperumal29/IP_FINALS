@@ -1,0 +1,52 @@
+import cv2
+import numpy as np
+import matplotlib.pyplot as plt
+
+img = cv2.imread("fruit.jpeg")
+img_gray = cv2.cvtColor(img,cv2.COLOR_BGR2GRAY)
+plt.imshow(img_gray,cmap='gray')
+
+# img negative:
+img_neg = 255 - img_gray
+plt.imshow(img_neg,cmap='gray')
+
+# log:
+# expands dark pixel : increase intensity of dark
+# compress whitw: reduce range of higher pixel
+gray_float = img_gray.astype(np.float32)
+c= 255/np.log( 1+ np.max(gray_float))
+log_trans = c * np.log( 1+ gray_float)
+log_trans = log_trans.astype(np.uint8)
+plt.imshow(log_trans,cmap='gray')# gamma trans
+normalized = img_gray/255.0
+gamma1=0.5
+gamma2= 1.5
+gamma3= 2.0
+
+# gamma < 1: brighter
+# gamma==0 : no change
+# gamma >1 : darker
+gamma_5 = np.uint8(255 * (normalized**gamma1))
+gamma_1 = np.uint8(255*(normalized ** gamma2))
+gamma_2 = np.uint8(255 * (normalized **gamma3))
+
+
+plt.figure(figsize=(12,8))
+plt.subplot(1,3,1)
+plt.imshow(gamma_5,cmap='gray')
+plt.subplot(1,3,2)
+plt.imshow(gamma_1,cmap='gray')
+plt.subplot(1,3,3)
+plt.imshow(gamma_2,cmap='gray')
+
+
+
+
+# contrast stretching
+# expands original range
+r_min = np.min(img_gray)
+r_max = np.max(img_gray)
+
+contrast = ((img_gray - r_min)/(r_max- r_min) * 255)
+contrast = contrast.astype(np.uint8)
+plt.imshow(contrast,cmap='gray')
