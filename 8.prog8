@@ -1,0 +1,75 @@
+import numpy as np
+import pandas as pd
+import cv2
+import matplotlib.pyplot as plt
+
+img = cv2.imread("cameraman.jpg",cv2.IMREAD_GRAYSCALE)
+plt.imshow(img,cmap='gray')
+
+F = np.fft.fft2(img)
+F_shift = np.fft.fftshift(F)
+
+measure = np.log(1 + np.abs(F_shift))
+angle = np.angle(F_shift)
+
+plt.imshow(measure,cmap='gray')
+plt.imshow(angle)
+
+r,c = img.shape
+cr,cc = r//2,c//2
+u = np.arange(r) -cr
+v = np.arange(c) - cc
+V,U = np.meshgrid(v,u)
+
+D = np.sqrt(V**2 + U **2)
+DO= 50
+
+# ideal high pass 
+H_ideal =np.ones((r,c))
+H_ideal[D<=DO] = 0
+
+# butter worth high pass
+n = 2
+butter_H = 1/ ( 1 +( (DO/(D + 1e-8))**2*n))
+
+
+# gqussian:
+gaussian_H = 1 - np.exp(-(D**2)/(2*DO**2))
+
+def apply_filter (img,filters):
+    output = img*filters
+    output_shift = np.fft.ifftshift(output)
+    output_spatial = np.fft.ifft2(output_shift)
+    filtered_img = np.abs(output_spatial)
+    filtered_img = np.clip(filtered_img,0,255).astype(np.uint8)
+    return filtered_img
+
+    ideal = apply_filter(F_shift,H_ideal)
+butter = apply_filter(F_shift,butter_H)
+gaussian = apply_filter(F_shift,gaussian_H)
+
+
+
+ideal_sharp = cv2.addWeighted(img,1.0,ideal,1.0,0)
+plt.imshow(ideal_sharp,cmap='gray')
+butter_sharp = cv2.addWeighted(img,1.0,butter,1.0,0)
+plt.imshow(butter_sharp,cmap='gray')
+gaussian_sharp = cv2.addWeighted(img,1.0,gaussian,1.0,0)
+plt.imshow(gaussian_sharp,cmap='gray')
+
+
+# spatial sharp:
+laplacian = cv2.Laplacian(img,cv2.CV_64F)
+laplacian = cv2.convertScaleAbs(laplacian)
+laplacian_sharp = cv2.addWeighted(img,1.0,laplacian,1.0,0)
+plt.imshow(laplacian_sharp)
+
+
+# unsharp 
+blur= cv2.GaussianBlur(img,(5,5),0)
+unsharp_mask  = cv2.subtract(img,blur)
+unsharp = cv2.addWeighted(img,1.0,unsharp_mask,-1.0,0)
+plt.imshow(unsharp)
+
+
+
