@@ -1,0 +1,74 @@
+import cv2
+import matplotlib.pyplot as plt
+import numpy as np
+
+img = cv2.imread("fruit.jpeg")
+rgb_img = cv2.cvtColor(img,cv2.COLOR_BGR2RGB)
+plt.imshow(rgb_img)
+
+h,w,c = rgb_img.shape
+
+noise_img = rgb_img.copy()
+
+noise_amt = 0.5 
+pixel_affected = int(noise_amt*h*w)
+
+# adding salt pepper noise
+for i  in range (pixel_affected//2):
+    x = np.random.randint(0,h)
+    y = np.random.randint(0,w)
+    noise_img[x,y] = [0,0,0]
+
+for i in  range(pixel_affected//2):
+    x = np.random.randint(0,h)
+    y = np.random.randint(0,w)
+    noise_img[x,y] = [255,255,255]
+
+# filters:
+#(i) mean:
+mean_filter = cv2.blur(noise_img,(5,5))
+
+
+#(ii) gaussian:
+gaussian_filter = cv2.GaussianBlur(noise_img,(5,5),0)
+
+#(iii) median
+median_filter = cv2.medianBlur(noise_img,5)
+
+plt.subplot(1,3,1)
+plt.imshow(mean_filter)
+plt.subplot(1,3,2)
+plt.imshow(gaussian_filter)
+plt.subplot(1,3,3)
+plt.imshow(median_filter)
+
+# metrics:
+
+def cal_mse (img,filtered_img):
+     mse = np.mean((img.astype(np.float32) - filtered_img.astype(np.float32))**2)
+     return mse
+
+def cal_psnr(img,filtered_img):
+    mse = cal_mse(img,filtered_img)
+    if(mse==0):
+        return float("inf")
+
+    PSNR = 10 * np.log((255**2)/mse)
+    return PSNR
+mse_mean = cal_mse(noise_img,mean_filter)
+mse_med = cal_mse(noise_img,median_filter)
+mse_gauss = cal_mse(noise_img,gaussian_filter)
+
+
+psnr_mean = cal_mse(noise_img,mean_filter)
+psnr_med = cal_mse(noise_img,median_filter)
+psnr_gauss = cal_mse(noise_img,gaussian_filter)
+
+import pandas as pd
+res = pd.DataFrame({
+    'filter': ['mean','med','gauss'],
+    'psnr': [psnr_mean,psnr_med,psnr_gauss],
+    'mse': [mse_mean,mse_med,mse_gauss]
+})
+print(res)
+
