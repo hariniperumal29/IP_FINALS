@@ -1,0 +1,76 @@
+import cv2
+import numpy as np
+import matplotlib.pyplot as plt
+
+# ori : dark
+ori_img = cv2.imread("waterfall_dark.jpg",cv2.IMREAD_GRAYSCALE)
+plt.imshow(ori_img,cmap='gray')
+
+# refernce : bright
+reference = cv2.imread("light_waterfall.jpg",cv2.IMREAD_GRAYSCALE)
+plt.imshow(reference,cmap='gray')
+
+# hist of original img
+ori_hist = cv2.calcHist([ori_img],[0],None,[256],[0,256])
+plt.plot(ori_hist)
+
+
+# histogram equal : redistributing pixel intensity values to  imporove contrast
+equalized_img = cv2.equalizeHist(ori_img)
+equalized_hist = cv2.calcHist([equalized_img],[0],None,[256],[0,256])
+plt.plot(equalized_hist)
+
+
+# histogram match:
+from skimage.exposure import match_histograms
+match_img = match_histograms(ori_img,reference)
+match_img = np.uint8(match_img)
+
+match_hist = cv2.calcHist([match_img],[0],None,[256],[0,256])
+plt.plot(match_hist)
+
+# metric:
+from skimage.measure import shannon_entropy
+
+def cal_measures(img):
+    mean = np.mean(img)
+    std = np.std(img)
+    contrast = std
+    entropy = shannon_entropy(img)
+    return mean,std,contrast,entropy
+
+
+ori_measure = cal_measures(ori_img)
+equalized_measure = cal_measures(equalized_img)
+match_measure = cal_measures(match_img)
+
+import pandas as pd
+
+res = pd.DataFrame({
+    'Metrics': ['ORI','EQUALIZED','MATCHED'],
+    'MEAN': [ori_measure[0],equalized_measure[0],match_measure[0]],
+    'STD': [ori_measure[1],equalized_measure[1],match_measure[1]],
+    'CONTRASST': [ori_measure[2],equalized_measure[2],match_measure[2]],
+    'ENTOPY': [ori_measure[3],equalized_measure[3],match_measure[3]]
+        })
+print(res)
+
+
+plt.figure(figsize=(12,8))
+plt.subplot(1,3,1)
+plt.imshow(ori_img,cmap='gray')
+plt.subplot(1,3,2)
+plt.imshow(equalized_img,cmap='gray')
+plt.subplot(1,3,3)
+plt.imshow(match_img,cmap='gray')
+
+
+plt.figure(figsize=(10,3))
+plt.subplot(1,3,1)
+plt.plot(ori_hist)
+plt.subplot(1,3,2)
+plt.plot(match_hist)
+plt.subplot(1,3,3)
+plt.plot(equalized_hist)
+
+    
